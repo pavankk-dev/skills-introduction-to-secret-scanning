@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Honest Distraction Tracker</title>
+<meta name="description" content="Log and track distractions by day, working week, month, 6 months and year.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%231F5FBF'/%3E%3Ccircle cx='16' cy='16' r='6' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--fg:#1d2430;--muted:#5d6878;--line:#e2e6ec;--accent:#1F5FBF;--accent2:#E07B00;--ok:#2E8B57;--bad:#C0392B;--warn:#B7950B;--gave:#C0392B;--res:#2E8B57;--radius:10px;--shadow:0 6px 24px rgba(20,30,50,.12)}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--panel:#1b2129;--fg:#e8ecf1;--muted:#9aa6b5;--line:#2c3440;--accent:#6aa0ff;--accent2:#ffa64d;--ok:#5cc08a;--bad:#ff7a6b;--warn:#e6c34a;--gave:#ff7a6b;--res:#5cc08a;--shadow:0 6px 24px rgba(0,0,0,.4)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:16px}
+header.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:12px}
+h1{font-size:24px;margin:0;font-weight:650;letter-spacing:-.01em}
+h2{font-size:16px;margin:0 0 8px;font-weight:600}
+.muted{color:var(--muted);font-size:13px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.grid{display:grid;gap:12px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.two{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.big{font-size:30px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.15}
+.delta{font-size:13px;font-variant-numeric:tabular-nums}
+.good{color:var(--ok)}.badc{color:var(--bad)}
+.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
+.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);font-weight:500}
+.btn:disabled{opacity:.6;cursor:default}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer}
+.chip:hover,.chip:focus-visible{border-color:var(--accent)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+form.log{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;align-items:end}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+input[type=number],input[type=text],input[type=email],input[type=password],input[type=date],select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%}
+.seg{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.seg label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;flex-wrap:wrap}
+.tabs button{border:0;background:transparent;border-radius:999px;padding:6px 14px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--accent);color:#fff}
+.periodbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:16px 0 12px}
+.nav{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.nav .label{font-weight:600;min-width:220px;text-align:center}
+@media (max-width:560px){.nav .label{min-width:0;flex:1 1 auto}.nav{width:100%}}
+.chart{position:relative;width:100%;min-height:200px}
+.chart svg{display:block;width:100%}
+.chart text{fill:var(--muted);font-size:11px}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:8px;padding:6px 8px;font-size:12px;white-space:nowrap;z-index:5}
+.empty{color:var(--muted);padding:24px 0;text-align:center}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-weight:600;font-size:12px;border-bottom:1px solid var(--line);padding:6px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:6px 8px;vertical-align:top}
+td.num{text-align:right;font-variant-numeric:tabular-nums}
+.del{background:none;border:1px solid var(--line);border-radius:6px;cursor:pointer;font-size:12px;padding:2px 8px;color:var(--muted)}
+.banner{border-left:4px solid var(--warn);background:var(--panel);border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.banner.ok{border-left-color:var(--ok)}
+.rx{border-left:4px solid var(--accent2)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted);margin-bottom:4px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.auth{max-width:420px;margin:8vh auto}
+.auth form{display:flex;flex-direction:column;gap:10px}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:14px;z-index:20}
+.forces{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.forces .big{font-size:26px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+footer{margin:24px 0 8px;color:var(--muted);font-size:12px;text-align:center}
+@media print{.noprint{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Sign-in screen (cloud mode only) -->
+  <section id="authView" class="auth card" hidden>
+    <h1>Honest Distraction Tracker</h1>
+    <p class="muted">Sign in to log and track your distractions. Your entries are private to your account.</p>
+    <form id="authForm">
+      <label class="f">Email <input type="email" id="authEmail" required autocomplete="email"></label>
+      <label class="f">Password <input type="password" id="authPass" required minlength="8" autocomplete="current-password"></label>
+      <div class="row">
+        <button class="btn" type="submit" id="btnSignIn">Sign in</button>
+        <button class="btn ghost" type="button" id="btnSignUp">Create account</button>
+      </div>
+      <p id="authMsg" class="muted" role="status"></p>
+    </form>
+  </section>
+
+  <!-- Main app -->
+  <main id="appView" hidden>
+    <header class="top">
+      <div>
+        <h1>Honest Distraction Tracker</h1>
+        <div class="muted">Log every slip as it happens. Antidote pages refer to <i>The Focus Tonic</i>.</div>
+      </div>
+      <div class="row noprint">
+        <span id="whoami" class="muted"></span>
+        <button class="btn ghost" id="btnExport" type="button">Export CSV</button>
+        <label class="btn ghost" style="cursor:pointer">Import CSV<input type="file" id="fileImport" accept=".csv,text/csv" class="sr"></label>
+        <button class="btn ghost" id="btnSignOut" type="button" hidden>Sign out</button>
+      </div>
+    </header>
+
+    <div id="modeBanner" class="banner" hidden></div>
+    <div id="uploadBanner" class="banner" hidden>
+      This browser has <b id="localCount">0</b> entries saved in local mode.
+      <button class="btn ghost" id="btnUploadLocal" type="button">Copy them to my cloud account</button>
+    </div>
+
+    <section class="card noprint" id="logCard">
+      <h2>Log a distraction</h2>
+      <div class="chips" id="quickChips" aria-label="Quick picks"></div>
+      <form class="log" id="logForm">
+        <label class="f">What pulled you away
+          <select id="fWhat" required><option value="">Choose…</option></select>
+        </label>
+        <label class="f">Minutes lost
+          <input type="number" id="fMin" min="0" max="600" step="1" value="5">
+        </label>
+        <label class="f">Trigger (optional)
+          <input type="text" id="fTrig" maxlength="200" placeholder="e.g. build running, boring ticket">
+        </label>
+        <div class="seg" role="radiogroup" aria-label="Outcome">
+          <label><input type="radio" name="outcome" value="gave in" checked> I gave in</label>
+          <label><input type="radio" name="outcome" value="resisted"> I resisted</label>
+        </div>
+        <label class="seg"><input type="checkbox" id="fAnti"> Used the antidote</label>
+        <div><button class="btn" type="submit" id="btnLog">Log it</button></div>
+      </form>
+      <p class="muted" id="hint" style="margin:10px 0 0"></p>
+    </section>
+
+    <div class="periodbar noprint">
+      <div class="tabs" role="tablist" aria-label="Period">
+        <button role="tab" data-period="day" aria-selected="false">Day</button>
+        <button role="tab" data-period="week" aria-selected="true">Week (Mon–Fri)</button>
+        <button role="tab" data-period="month" aria-selected="false">Month</button>
+        <button role="tab" data-period="half" aria-selected="false">6 months</button>
+        <button role="tab" data-period="year" aria-selected="false">Year</button>
+      </div>
+      <div class="nav">
+        <button class="btn ghost" id="btnPrev" type="button" aria-label="Previous period">◀</button>
+        <span class="label" id="periodLabel"></span>
+        <button class="btn ghost" id="btnNext" type="button" aria-label="Next period">▶</button>
+        <button class="btn ghost" id="btnToday" type="button">Today</button>
+      </div>
+    </div>
+
+    <p id="takeaway" style="margin:0 0 12px;font-size:16px"></p>
+
+    <section class="grid kpis">
+      <div class="card"><div class="muted">Distractions logged</div><div class="big" id="kEntries">—</div><div class="delta" id="dEntries"></div></div>
+      <div class="card"><div class="muted">Time lost</div><div class="big" id="kMinutes">—</div><div class="delta" id="dMinutes"></div></div>
+      <div class="card"><div class="muted">Urges resisted</div><div class="big" id="kResist">—</div><div class="delta" id="dResist"></div></div>
+      <div class="card"><div class="muted">Average lost per working day</div><div class="big" id="kAvg">—</div><div class="delta muted" id="dAvg"></div></div>
+      <div class="card"><div class="muted">Honest logging: working days with entries</div><div class="big" id="kDays">—</div><div class="delta muted">A day with no entries is usually a day you didn't log.</div></div>
+    </section>
+
+    <section class="card rx" id="rxCard" style="margin-top:12px">
+      <h2>Your prescription for this period</h2>
+      <p id="rxText" class="muted">No entries in this period yet.</p>
+    </section>
+
+    <section class="grid two" style="margin-top:12px">
+      <div class="card">
+        <h2 id="trendTitle">Minutes lost</h2>
+        <div class="legend"><span><i style="background:var(--gave)"></i>Gave in</span><span><i style="background:var(--res)"></i>Resisted</span><span><i style="background:var(--muted);height:2px"></i>Limit (daily limit × working days)</span></div>
+        <div class="chart" id="cTrend"></div>
+      </div>
+      <div class="card">
+        <h2>Top distractions</h2>
+        <div class="muted" style="margin-bottom:4px">Times logged, minutes lost, and the Focus Tonic page for each.</div>
+        <div class="chart" id="cTop"></div>
+      </div>
+      <div class="card">
+        <h2>When distractions hit</h2>
+        <div class="muted" style="margin-bottom:4px">Entries by hour of the day.</div>
+        <div class="chart" id="cHours"></div>
+      </div>
+      <div class="card">
+        <h2>Which force is pulling</h2>
+        <div class="muted" style="margin-bottom:8px">Threat: calm first. Cue: cut the cue. Fog: move and raise the challenge.</div>
+        <div class="forces">
+          <div><div class="muted">Threat</div><div class="big" id="fThreat">—</div><div class="muted" id="fThreatM"></div></div>
+          <div><div class="muted">Cue</div><div class="big" id="fCue">—</div><div class="muted" id="fCueM"></div></div>
+          <div><div class="muted">Fog</div><div class="big" id="fFog">—</div><div class="muted" id="fFogM"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" id="heatCard" style="margin-top:12px" hidden>
+      <h2>Calendar</h2>
+      <div class="muted" style="margin-bottom:6px">Minutes lost per day. Darker means more time lost; empty squares are days with no entries.</div>
+      <div class="chart" id="cHeat" style="min-height:120px"></div>
+    </section>
+
+    <section class="card" style="margin-top:12px">
+      <h2>Entries in this period</h2>
+      <div class="muted" id="tableNote" style="margin-bottom:6px"></div>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th>When</th><th>Distraction</th><th>Force</th><th>Minutes</th><th>Outcome</th><th>Antidote</th><th>Trigger</th><th class="noprint"></th></tr></thead>
+          <tbody id="tBody"></tbody>
+        </table>
+      </div>
+      <button class="btn ghost noprint" id="btnMore" type="button" hidden style="margin-top:10px">Show 50 more</button>
+    </section>
+
+    <footer>Daily limit: <span id="limitLabel"></span> min per working day (change it in config.js). Weekends are left out of the week view and working-day averages.</footer>
+  </main>
+</div>
+<div id="toast" class="toast" hidden role="status"></div>
+
+<script src="config.js"></script>
+<script src="antidotes.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="auth.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
